@@ -1,54 +1,18 @@
 # Changelog
 
-This changelog records the meaningful milestones in the Label Manager `0.1.x`
-release series. Release dates are omitted because they are not recorded
-consistently in the local repository history.
+## 1.0.0
 
-## 0.1.4
+### Initial stable release
 
-### Added
-
-- Added English and German localization through Home Assistant's native
-  custom-integration translation system.
-- Added localized entity metadata for the manual **Synchronize labels** button.
-- Added structural tests for translation parity, flow metadata, and entity
-  translation keys.
-
-### Changed
-
-- Moved user-facing configuration, options, and entity text to extensible
-  per-language translation files.
-- Reworked the README as end-user installation, configuration, synchronization,
-  removal, and troubleshooting documentation.
-
-## 0.1.3
-
-### Added
-
-- Added full-synchronization reconciliation for deleted labels, deleted
-  entities, deleted devices, and entities detached from devices.
-
-## 0.1.2
-
-### Changed
-
-- Removed unused placeholder modules and simplified the integration without
-  changing label-inheritance behavior.
-
-## 0.1.1
-
-### Added
-
-- Added manual full synchronization through a button entity.
-- Added optional automatic daily synchronization with a configurable time.
-- Added integration options for enabling and scheduling daily synchronization.
-
-## 0.1.0
-
-### Added
-
-- Introduced the Label Manager custom integration.
-- Added device-to-entity label inheritance.
-- Added synchronization in response to device label changes.
-- Added tracking that preserves independently assigned entity labels when
-  inherited labels are removed from a device.
+- Inherits device labels onto the entities belonging to each device while
+  preserving labels assigned manually to individual entities.
+- Updates inherited labels when device labels change.
+- Supports optional daily full synchronization at a configurable time and
+  manual full synchronization through the **Synchronize labels** button entity.
+- Reconciles obsolete inherited-label tracking for deleted labels, entities,
+  devices, and entities detached from devices.
+- Uses native Home Assistant configuration and options flows.
+- Provides English and German localization through Home Assistant's native
+  translation system.
+- Supports installation through HACS as a custom repository or by copying the
+  integration manually.

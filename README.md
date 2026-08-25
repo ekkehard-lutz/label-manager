@@ -148,10 +148,11 @@ Label Manager currently includes:
 - English (`en`)
 - German (`de`)
 
-Configuration forms, options, and the manual synchronization button use Home
-Assistant's native localization system. The displayed language follows Home
-Assistant's normal language behavior. The translation-file structure also
-allows another language package to be added without changing Python code.
+Configuration and options screens use Home Assistant's native localization
+system. Translated entity names follow Home Assistant's normal entity
+translation behavior. Changing an individual user's frontend language does not
+necessarily rename an existing entity; its name may remain in the language Home
+Assistant used when it originally created or resolved the entity.
 
 ## Updating
 
