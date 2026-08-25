@@ -6,7 +6,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 from homeassistant.helpers.event import async_track_time_change
 
@@ -149,9 +151,38 @@ async def sync_all_devices(
             device_id,
         )
 
+    reconcile_storage(hass, storage)
+
     await storage.async_save()
 
     return results
+
+
+def reconcile_storage(
+    hass: HomeAssistant,
+    storage: LabelManagerStorage,
+) -> None:
+    """Remove inherited-label state that is no longer valid."""
+    entity_registry = er.async_get(hass)
+    device_registry = dr.async_get(hass)
+    label_registry = lr.async_get(hass)
+    valid_label_ids = set(label_registry.labels)
+
+    for entity_id, inherited_labels in storage.get_all_entities().items():
+        entity = entity_registry.async_get(entity_id)
+
+        if (
+            entity is None
+            or entity.device_id is None
+            or device_registry.async_get(entity.device_id) is None
+        ):
+            storage.remove_entity(entity_id)
+            continue
+
+        storage.set_inherited_labels(
+            entity_id,
+            inherited_labels & valid_label_ids,
+        )
 
 
 def async_setup_daily_sync(

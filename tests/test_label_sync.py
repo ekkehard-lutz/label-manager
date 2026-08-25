@@ -306,6 +306,7 @@ async def test_sync_all_devices(monkeypatch) -> None:
     }
 
     sync_device_mock = AsyncMock(return_value={})
+    reconcile_storage_mock = MagicMock()
 
     monkeypatch.setattr(
         label_sync,
@@ -317,6 +318,11 @@ async def test_sync_all_devices(monkeypatch) -> None:
         label_sync,
         "sync_device",
         sync_device_mock,
+    )
+    monkeypatch.setattr(
+        label_sync,
+        "reconcile_storage",
+        reconcile_storage_mock,
     )
 
     result = await label_sync.sync_all_devices(
@@ -344,4 +350,141 @@ async def test_sync_all_devices(monkeypatch) -> None:
         "device_789",
     )
 
+    reconcile_storage_mock.assert_called_once_with(hass, storage)
     storage.async_save.assert_awaited_once()
+
+
+def _setup_reconciliation_registries(
+    monkeypatch,
+    *,
+    entities,
+    devices,
+    labels,
+):
+    """Set up registry mocks used by reconciliation tests."""
+    entity_registry = MagicMock()
+    entity_registry.async_get.side_effect = entities.get
+
+    device_registry = MagicMock()
+    device_registry.async_get.side_effect = devices.get
+
+    label_registry = MagicMock()
+    label_registry.labels = labels
+
+    monkeypatch.setattr(label_sync.er, "async_get", lambda hass: entity_registry)
+    monkeypatch.setattr(label_sync.dr, "async_get", lambda hass: device_registry)
+    monkeypatch.setattr(label_sync.lr, "async_get", lambda hass: label_registry)
+
+    return entity_registry
+
+
+@pytest.mark.parametrize(
+    ("entity", "devices"),
+    [
+        (None, {"device_123": object()}),
+        (MagicMock(device_id="deleted_device"), {}),
+        (MagicMock(device_id=None), {"device_123": object()}),
+    ],
+    ids=["deleted-entity", "deleted-device", "detached-entity"],
+)
+def test_reconcile_storage_removes_unreachable_entities(
+    monkeypatch,
+    entity,
+    devices,
+) -> None:
+    """Remove storage for entities that normal device sync cannot reach."""
+    hass = MagicMock()
+    storage = MagicMock()
+    storage.get_all_entities.return_value = {
+        "light.test": {"lighting"},
+    }
+    _setup_reconciliation_registries(
+        monkeypatch,
+        entities={"light.test": entity},
+        devices=devices,
+        labels={"lighting": object()},
+    )
+
+    label_sync.reconcile_storage(hass, storage)
+
+    storage.remove_entity.assert_called_once_with("light.test")
+    storage.set_inherited_labels.assert_not_called()
+
+
+def test_reconcile_storage_removes_deleted_label(monkeypatch) -> None:
+    """Remove an entity entry when all inherited labels were deleted."""
+    hass = MagicMock()
+    storage = object.__new__(label_sync.LabelManagerStorage)
+    storage._data = {
+        "entities": {
+            "light.test": {"inherited_labels": ["deleted_label"]},
+        }
+    }
+    _setup_reconciliation_registries(
+        monkeypatch,
+        entities={"light.test": MagicMock(device_id="device_123")},
+        devices={"device_123": object()},
+        labels={},
+    )
+
+    label_sync.reconcile_storage(hass, storage)
+
+    assert storage.get_all_entities() == {}
+
+
+def test_reconcile_storage_preserves_valid_inherited_labels(monkeypatch) -> None:
+    """Discard deleted label IDs while preserving valid inherited labels."""
+    hass = MagicMock()
+    storage = object.__new__(label_sync.LabelManagerStorage)
+    storage._data = {
+        "entities": {
+            "light.test": {
+                "inherited_labels": ["lighting", "deleted_label"],
+            },
+        }
+    }
+    entity_registry = _setup_reconciliation_registries(
+        monkeypatch,
+        entities={"light.test": MagicMock(device_id="device_123")},
+        devices={"device_123": object()},
+        labels={"lighting": object()},
+    )
+
+    label_sync.reconcile_storage(hass, storage)
+
+    assert storage.get_all_entities() == {"light.test": {"lighting"}}
+    entity_registry.async_update_entity.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_sync_entity_preserves_manual_labels(monkeypatch) -> None:
+    """Normal synchronization still preserves manually assigned labels."""
+    hass = MagicMock()
+    storage = MagicMock()
+    entity = MagicMock(labels={"manual"})
+    entity_registry = MagicMock()
+    entity_registry.async_get.return_value = entity
+    monkeypatch.setattr(label_sync.er, "async_get", lambda hass: entity_registry)
+    monkeypatch.setattr(
+        label_sync,
+        "get_device_labels",
+        lambda hass, device_id: {"inherited"},
+    )
+    storage.get_inherited_labels.return_value = set()
+
+    result = await label_sync.sync_entity(
+        hass,
+        storage,
+        "light.test",
+        "device_123",
+    )
+
+    assert result.entity_labels == {"manual", "inherited"}
+    entity_registry.async_update_entity.assert_called_once_with(
+        "light.test",
+        labels={"manual", "inherited"},
+    )
+    storage.set_inherited_labels.assert_called_once_with(
+        "light.test",
+        {"inherited"},
+    )
