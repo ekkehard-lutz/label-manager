@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
@@ -16,7 +15,7 @@ from .const import (
     CONF_SYNC_TIME,
     DEFAULT_AUTO_SYNC,
     DEFAULT_SYNC_TIME,
-    DOMAIN
+    DOMAIN,
 )
 
 
@@ -81,7 +80,6 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_AUTO_SYNC,
                         default=current_auto_sync,
                     ): selector.BooleanSelector(),
-
                     vol.Required(
                         CONF_SYNC_TIME,
                         default=current_sync_time,

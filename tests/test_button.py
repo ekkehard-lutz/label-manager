@@ -1,5 +1,6 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 from custom_components.label_manager import button
 
@@ -40,3 +41,14 @@ async def test_sync_button(monkeypatch) -> None:
         hass,
         storage,
     )
+
+
+def test_sync_button_uses_entity_translation_key() -> None:
+    """Use Home Assistant's translated entity-name mechanism."""
+    hass = MagicMock()
+    entry = MagicMock(entry_id="entry_123")
+
+    sync_button = button.LabelManagerSyncButton(hass, entry)
+
+    assert sync_button.has_entity_name is True
+    assert sync_button.translation_key == "synchronize_labels"

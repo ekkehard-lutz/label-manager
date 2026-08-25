@@ -19,7 +19,6 @@ from .label_sync import (
 )
 from .storage import LabelManagerStorage
 
-
 type LabelManagerConfigEntry = ConfigEntry
 
 
@@ -71,9 +70,7 @@ async def async_setup_entry(
         "daily_sync_unsubscribe": daily_sync_unsubscribe,
     }
 
-    entry.async_on_unload(
-        entry.add_update_listener(_async_update_options)
-    )
+    entry.async_on_unload(entry.add_update_listener(_async_update_options))
 
     await hass.config_entries.async_forward_entry_setups(
         entry,
@@ -91,9 +88,7 @@ async def _async_update_options(
 
     entry_data = hass.data[DOMAIN][entry.entry_id]
 
-    old_daily_sync_unsubscribe = entry_data.get(
-        "daily_sync_unsubscribe"
-    )
+    old_daily_sync_unsubscribe = entry_data.get("daily_sync_unsubscribe")
 
     if old_daily_sync_unsubscribe is not None:
         old_daily_sync_unsubscribe()
@@ -132,9 +127,7 @@ async def async_unload_entry(
     if unsubscribe is not None:
         unsubscribe()
 
-    daily_sync_unsubscribe = entry_data.get(
-        "daily_sync_unsubscribe"
-    )
+    daily_sync_unsubscribe = entry_data.get("daily_sync_unsubscribe")
 
     if daily_sync_unsubscribe is not None:
         daily_sync_unsubscribe()
