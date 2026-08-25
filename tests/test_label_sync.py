@@ -1,9 +1,9 @@
 """Tests for Label Manager label inheritance."""
 
 import asyncio
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from homeassistant.core import Event
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 

@@ -7,13 +7,13 @@ from custom_components.label_manager import (
     async_setup_entry,
     async_unload_entry,
 )
+from custom_components.label_manager.config_flow import OptionsFlowHandler
 from custom_components.label_manager.const import (
     CONF_AUTO_SYNC,
     CONF_SYNC_TIME,
     DEFAULT_SYNC_TIME,
     DOMAIN,
 )
-from custom_components.label_manager.config_flow import OptionsFlowHandler
 
 
 @pytest.mark.asyncio
@@ -339,10 +339,7 @@ async def test_update_options_disables_daily_sync(monkeypatch) -> None:
     old_daily_sync_unsubscribe.assert_called_once()
     daily_sync_setup.assert_not_called()
 
-    assert (
-        hass.data[DOMAIN][entry.entry_id]["daily_sync_unsubscribe"]
-        is None
-    )
+    assert hass.data[DOMAIN][entry.entry_id]["daily_sync_unsubscribe"] is None
 
 
 @pytest.mark.asyncio

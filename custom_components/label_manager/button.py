@@ -31,7 +31,7 @@ class LabelManagerSyncButton(ButtonEntity):
     """Button to manually synchronize all device labels."""
 
     _attr_has_entity_name = True
-    _attr_name = "Synchronize labels"
+    _attr_translation_key = "synchronize_labels"
     _attr_icon = "mdi:sync"
 
     def __init__(
