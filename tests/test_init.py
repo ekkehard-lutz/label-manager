@@ -346,6 +346,7 @@ async def test_update_options_disables_daily_sync(monkeypatch) -> None:
 async def test_options_flow_schema(monkeypatch) -> None:
     """Build the options flow schema successfully."""
     entry = MagicMock()
+    entry.entry_id = "test_entry"
     entry.options = {
         CONF_AUTO_SYNC: True,
         CONF_SYNC_TIME: "03:00:00",
@@ -353,7 +354,8 @@ async def test_options_flow_schema(monkeypatch) -> None:
 
     flow = OptionsFlowHandler()
     flow.hass = MagicMock()
-    flow._config_entry = entry
+    flow.handler = entry.entry_id
+    flow.hass.config_entries.async_get_known_entry.return_value = entry
 
     result = await flow.async_step_init()
 
